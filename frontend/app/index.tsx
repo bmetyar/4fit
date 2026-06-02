@@ -466,8 +466,8 @@ export default function App() {
                               <Text style={s.shopPrice}>{item.price}€</Text>
                               {item.size_tip ? <Text style={s.shopSizeTip}>{item.size_tip}</Text> : null}
                               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.shopLinks}>
-                                {item.store_links.map((link, j) => (
-                                  <TouchableOpacity key={j} testID={`shop-link-${i}-${j}`} style={s.shopLinkBtn} onPress={()=>openLink(link.url)}>
+                                {item.store_links.map((link: any, j: number) => (
+                                  <TouchableOpacity key={j} testID={`shop-link-${i}-${j}`} style={[s.shopLinkBtn, link.official && s.shopLinkBtnOfficial]} onPress={()=>openLink(link.url)}>
                                     <Text style={s.shopLinkIcon}>{link.icon}</Text>
                                     <Text style={s.shopLinkText}>{link.store}</Text>
                                     <Ionicons name="open-outline" size={12} color="#fff" />
@@ -771,6 +771,7 @@ const s = StyleSheet.create({
   shopSizeTip:{fontSize:11,color:'#8E8E93',fontStyle:'italic',marginBottom:6},
   shopLinks:{flexDirection:'row',marginTop:2},
   shopLinkBtn:{flexDirection:'row',alignItems:'center',gap:4,backgroundColor:'#1D1D1F',paddingHorizontal:10,paddingVertical:6,borderRadius:12,marginRight:8},
+  shopLinkBtnOfficial:{backgroundColor:'#2563EB'},
   shopLinkIcon:{fontSize:12},
   shopLinkText:{fontSize:11,fontWeight:'600',color:'#fff'},
   outfitCard:{backgroundColor:'#fff',borderRadius:28,padding:20,borderWidth:1,borderColor:'rgba(0,0,0,0.05)',marginBottom:20},

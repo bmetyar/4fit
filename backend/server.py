@@ -759,6 +759,196 @@ STORE_SEARCH_URLS = {
     "uniqlo": "https://www.uniqlo.com/fr/fr/search?q=",
 }
 
+# Official brand store URLs
+BRAND_STORES = {
+    "nike": {"name": "Nike.com", "url": "https://www.nike.com/fr/w?q=", "icon": "✓"},
+    "adidas": {"name": "Adidas.com", "url": "https://www.adidas.fr/search?q=", "icon": "⫽"},
+    "zara": {"name": "Zara.com", "url": "https://www.zara.com/fr/fr/search?searchTerm=", "icon": "🏬"},
+    "h&m": {"name": "H&M.com", "url": "https://www2.hm.com/fr_fr/search-results.html?q=", "icon": "🏪"},
+    "hm": {"name": "H&M.com", "url": "https://www2.hm.com/fr_fr/search-results.html?q=", "icon": "🏪"},
+    "uniqlo": {"name": "Uniqlo.com", "url": "https://www.uniqlo.com/fr/fr/search?q=", "icon": "🇯🇵"},
+    "levi's": {"name": "Levi's.com", "url": "https://www.levi.com/FR/fr_FR/search?q=", "icon": "®"},
+    "levis": {"name": "Levi's.com", "url": "https://www.levi.com/FR/fr_FR/search?q=", "icon": "®"},
+    "the north face": {"name": "NorthFace.com", "url": "https://www.thenorthface.fr/search?q=", "icon": "🏔"},
+    "north face": {"name": "NorthFace.com", "url": "https://www.thenorthface.fr/search?q=", "icon": "🏔"},
+    "new balance": {"name": "NewBalance.com", "url": "https://www.newbalance.fr/search?q=", "icon": "NB"},
+    "converse": {"name": "Converse.com", "url": "https://www.converse.com/fr/search?q=", "icon": "★"},
+    "vans": {"name": "Vans.com", "url": "https://www.vans.fr/search?q=", "icon": "◇"},
+    "puma": {"name": "Puma.com", "url": "https://fr.puma.com/fr/fr/search?q=", "icon": "🐆"},
+    "cos": {"name": "COS.com", "url": "https://www.cos.com/fr-fr/search?q=", "icon": "○"},
+    "lacoste": {"name": "Lacoste.com", "url": "https://www.lacoste.com/fr/search?q=", "icon": "🐊"},
+    "ralph lauren": {"name": "RalphLauren.com", "url": "https://www.ralphlauren.fr/fr/search?q=", "icon": "🐴"},
+    "timberland": {"name": "Timberland.com", "url": "https://www.timberland.fr/search?q=", "icon": "🌲"},
+    "carhartt": {"name": "Carhartt.com", "url": "https://www.carhartt-wip.com/fr/search?q=", "icon": "C"},
+    "dr martens": {"name": "DrMartens.com", "url": "https://www.drmartens.com/fr/fr/search?q=", "icon": "🥾"},
+    "doc martens": {"name": "DrMartens.com", "url": "https://www.drmartens.com/fr/fr/search?q=", "icon": "🥾"},
+    "tommy hilfiger": {"name": "Tommy.com", "url": "https://fr.tommy.com/search?q=", "icon": "🏁"},
+    "calvin klein": {"name": "CalvinKlein.com", "url": "https://www.calvinklein.fr/search?q=", "icon": "CK"},
+    "mango": {"name": "Mango.com", "url": "https://shop.mango.com/fr/recherche?q=", "icon": "🥭"},
+    "pull&bear": {"name": "Pull&Bear.com", "url": "https://www.pullandbear.com/fr/recherche?q=", "icon": "🐻"},
+    "bershka": {"name": "Bershka.com", "url": "https://www.bershka.com/fr/recherche?q=", "icon": "B"},
+    "massimo dutti": {"name": "MassimoDutti.com", "url": "https://www.massimodutti.com/fr/recherche?q=", "icon": "MD"},
+    "arket": {"name": "Arket.com", "url": "https://www.arket.com/fr-fr/search?q=", "icon": "A"},
+    "stussy": {"name": "Stussy.com", "url": "https://www.stussy.com/search?q=", "icon": "S"},
+}
+
+# Product-specific image bank
+PRODUCT_IMAGES = {
+    # T-shirts
+    "tshirt_white": "https://images.unsplash.com/photo-1620799139507-2a76f79a2f4d?w=400&h=400&fit=crop",
+    "tshirt_black": "https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?w=400&h=400&fit=crop",
+    "tshirt_color": "https://images.unsplash.com/photo-1529374255404-311a2a4f1fd9?w=400&h=400&fit=crop",
+    "tshirt_default": "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=400&h=400&fit=crop",
+    # Chemises
+    "chemise_white": "https://images.unsplash.com/photo-1598033129183-c4f50c736f10?w=400&h=400&fit=crop",
+    "chemise_blue": "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=400&h=400&fit=crop",
+    "chemise_default": "https://images.unsplash.com/photo-1598033129183-c4f50c736f10?w=400&h=400&fit=crop",
+    # Pulls & Sweats
+    "pull_default": "https://images.unsplash.com/photo-1576871337622-98d48d1cf531?w=400&h=400&fit=crop",
+    "sweat_default": "https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=400&h=400&fit=crop",
+    "hoodie_black": "https://images.unsplash.com/photo-1680292783974-a9a336c10366?w=400&h=400&fit=crop",
+    "hoodie_default": "https://images.unsplash.com/photo-1614214191247-5b2d3a734f1b?w=400&h=400&fit=crop",
+    # Vestes
+    "bomber_default": "https://images.unsplash.com/photo-1551028719-00167b16eac5?w=400&h=400&fit=crop",
+    "blazer_default": "https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=400&h=400&fit=crop",
+    "doudoune_black": "https://images.unsplash.com/photo-1614031679232-0dae776a72ee?w=400&h=400&fit=crop",
+    "doudoune_default": "https://images.unsplash.com/photo-1557418669-db3f781a58c0?w=400&h=400&fit=crop",
+    "veste_jean": "https://images.unsplash.com/photo-1576995853123-5a10305d93c0?w=400&h=400&fit=crop",
+    "manteau_default": "https://images.unsplash.com/photo-1544022613-e87ca75a784a?w=400&h=400&fit=crop",
+    "parka_default": "https://images.unsplash.com/photo-1557418669-db3f781a58c0?w=400&h=400&fit=crop",
+    # Bas
+    "jean_blue": "https://images.unsplash.com/photo-1602293589930-45aad59ba3ab?w=400&h=400&fit=crop",
+    "jean_black": "https://images.unsplash.com/photo-1541099649105-f69ad21f3246?w=400&h=400&fit=crop",
+    "jean_default": "https://images.unsplash.com/photo-1602293589930-45aad59ba3ab?w=400&h=400&fit=crop",
+    "chino_beige": "https://images.unsplash.com/photo-1473966968600-fa801b869a1a?w=400&h=400&fit=crop",
+    "pantalon_black": "https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?w=400&h=400&fit=crop",
+    "pantalon_default": "https://images.unsplash.com/photo-1664565797569-107cfbe6682f?w=400&h=400&fit=crop",
+    "cargo_default": "https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?w=400&h=400&fit=crop",
+    "jogging_default": "https://images.unsplash.com/photo-1552902875-9ac1f9fe0c08?w=400&h=400&fit=crop",
+    "short_default": "https://images.unsplash.com/photo-1591195853828-11db59a44f6b?w=400&h=400&fit=crop",
+    # Chaussures
+    "sneakers_white": "https://images.unsplash.com/photo-1656164753657-8ff832063a71?w=400&h=400&fit=crop",
+    "sneakers_black": "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=400&h=400&fit=crop",
+    "sneakers_nike": "https://images.pexels.com/photos/9853347/pexels-photo-9853347.jpeg?auto=compress&cs=tinysrgb&w=400&h=400&fit=crop",
+    "sneakers_default": "https://images.pexels.com/photos/12611637/pexels-photo-12611637.jpeg?auto=compress&cs=tinysrgb&w=400&h=400&fit=crop",
+    "boots_default": "https://images.unsplash.com/photo-1608256246200-53e635b5b65f?w=400&h=400&fit=crop",
+    "mocassins_default": "https://images.unsplash.com/photo-1533867617858-e7b97e060509?w=400&h=400&fit=crop",
+    "derbies_default": "https://images.unsplash.com/photo-1614252235316-8c857d38b5f4?w=400&h=400&fit=crop",
+    # Accessoires
+    "casquette_default": "https://images.unsplash.com/photo-1588850561407-ed78c282e89b?w=400&h=400&fit=crop",
+    "bonnet_default": "https://images.unsplash.com/photo-1576871337622-98d48d1cf531?w=400&h=400&fit=crop",
+    "sac_default": "https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=400&h=400&fit=crop",
+    "montre_default": "https://images.unsplash.com/photo-1524805444758-089113d48a6d?w=400&h=400&fit=crop",
+    "lunettes_default": "https://images.unsplash.com/photo-1572635196237-14b3f281503f?w=400&h=400&fit=crop",
+    "echarpe_default": "https://images.unsplash.com/photo-1520903920243-00d872a2d1c9?w=400&h=400&fit=crop",
+    "ceinture_default": "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=400&h=400&fit=crop",
+}
+
+def find_product_image(name: str, category: str, color: str, brand: str) -> str:
+    """Find the best matching product image"""
+    name_l = name.lower()
+    cat_l = category.lower()
+    color_l = color.lower()
+    brand_l = brand.lower()
+    
+    # Try brand-specific
+    if "nike" in brand_l or "air force" in name_l or "jordan" in name_l:
+        return PRODUCT_IMAGES.get("sneakers_nike", PRODUCT_IMAGES["sneakers_default"])
+    
+    # T-shirts
+    if "t-shirt" in cat_l or "tee" in cat_l or "haut" in cat_l:
+        if "blanc" in color_l or "white" in color_l:
+            return PRODUCT_IMAGES["tshirt_white"]
+        if "noir" in color_l or "black" in color_l:
+            return PRODUCT_IMAGES["tshirt_black"]
+        return PRODUCT_IMAGES["tshirt_default"]
+    
+    # Chemises
+    if "chemise" in cat_l or "shirt" in name_l:
+        if "blanc" in color_l or "white" in color_l:
+            return PRODUCT_IMAGES["chemise_white"]
+        if "bleu" in color_l or "blue" in color_l:
+            return PRODUCT_IMAGES["chemise_blue"]
+        return PRODUCT_IMAGES["chemise_default"]
+    
+    # Pulls & Hoodies
+    if "hoodie" in cat_l or "hoodie" in name_l or "capuche" in name_l:
+        if "noir" in color_l or "black" in color_l:
+            return PRODUCT_IMAGES["hoodie_black"]
+        return PRODUCT_IMAGES["hoodie_default"]
+    if "pull" in cat_l or "sweat" in cat_l or "pull" in name_l:
+        if "sweat" in name_l:
+            return PRODUCT_IMAGES["sweat_default"]
+        return PRODUCT_IMAGES["pull_default"]
+    
+    # Vestes
+    if "bomber" in cat_l or "bomber" in name_l:
+        return PRODUCT_IMAGES["bomber_default"]
+    if "blazer" in cat_l or "blazer" in name_l:
+        return PRODUCT_IMAGES["blazer_default"]
+    if "doudoune" in cat_l or "puffer" in name_l or "doudoune" in name_l:
+        return PRODUCT_IMAGES["doudoune_default"]
+    if "parka" in cat_l or "parka" in name_l:
+        return PRODUCT_IMAGES["parka_default"]
+    if "manteau" in cat_l or "coat" in name_l:
+        return PRODUCT_IMAGES["manteau_default"]
+    if "veste" in cat_l or "jacket" in name_l:
+        if "jean" in name_l or "denim" in name_l:
+            return PRODUCT_IMAGES["veste_jean"]
+        return PRODUCT_IMAGES["bomber_default"]
+    
+    # Jeans
+    if "jean" in cat_l or "jean" in name_l or "denim" in name_l:
+        if "noir" in color_l or "black" in color_l:
+            return PRODUCT_IMAGES["jean_black"]
+        return PRODUCT_IMAGES["jean_blue"]
+    
+    # Pantalons
+    if "chino" in name_l:
+        return PRODUCT_IMAGES["chino_beige"]
+    if "cargo" in name_l:
+        return PRODUCT_IMAGES["cargo_default"]
+    if "jogging" in name_l or "jogger" in name_l:
+        return PRODUCT_IMAGES["jogging_default"]
+    if "short" in cat_l or "short" in name_l:
+        return PRODUCT_IMAGES["short_default"]
+    if "pantalon" in cat_l or "bas" in cat_l or "pant" in name_l:
+        if "noir" in color_l or "black" in color_l:
+            return PRODUCT_IMAGES["pantalon_black"]
+        return PRODUCT_IMAGES["pantalon_default"]
+    
+    # Chaussures
+    if "sneaker" in cat_l or "chaussure" in cat_l or "sneaker" in name_l or "basket" in name_l:
+        if "blanc" in color_l or "white" in color_l:
+            return PRODUCT_IMAGES["sneakers_white"]
+        if "noir" in color_l or "black" in color_l:
+            return PRODUCT_IMAGES["sneakers_black"]
+        return PRODUCT_IMAGES["sneakers_default"]
+    if "boot" in cat_l or "boot" in name_l or "bottine" in name_l:
+        return PRODUCT_IMAGES["boots_default"]
+    if "mocassin" in name_l or "loafer" in name_l:
+        return PRODUCT_IMAGES["mocassins_default"]
+    if "derby" in name_l or "richelieu" in name_l:
+        return PRODUCT_IMAGES["derbies_default"]
+    
+    # Accessoires
+    if "casquette" in name_l or "cap" in name_l:
+        return PRODUCT_IMAGES["casquette_default"]
+    if "bonnet" in name_l or "beanie" in name_l:
+        return PRODUCT_IMAGES["bonnet_default"]
+    if "sac" in name_l or "bag" in name_l or "tote" in name_l:
+        return PRODUCT_IMAGES["sac_default"]
+    if "montre" in name_l or "watch" in name_l:
+        return PRODUCT_IMAGES["montre_default"]
+    if "lunettes" in name_l or "sunglasses" in name_l:
+        return PRODUCT_IMAGES["lunettes_default"]
+    if "écharpe" in name_l or "echarpe" in name_l or "scarf" in name_l:
+        return PRODUCT_IMAGES["echarpe_default"]
+    if "ceinture" in name_l or "belt" in name_l:
+        return PRODUCT_IMAGES["ceinture_default"]
+    
+    return DEFAULT_IMAGE
+
 @api_router.post("/shopping-outfit")
 async def generate_shopping_outfit(request: ShoppingRequest):
     """AI generates a full outfit suggestion with real product links to buy"""
@@ -850,45 +1040,40 @@ RÉPONSE JSON UNIQUEMENT (pas de texte avant/après):
         ai_result = json.loads(json_match.group())
         items = ai_result.get("items", [])
         
-        # Enrich items with store links and search images
+        # Enrich items with store links and product images
         enriched_items = []
         for item in items:
             query = item.get("search_query", f"{item.get('brand', '')} {item.get('name', '')}")
             query_encoded = query.replace(" ", "+")
             brand_lower = item.get("brand", "").lower()
+            item_name = item.get("name", "")
+            item_color = item.get("color", "")
+            item_cat = item.get("category", "")
             
-            # Generate store links
+            # Find best matching product image
+            image = find_product_image(item_name, item_cat, item_color, brand_lower)
+            
+            # Build store links - official store FIRST, then marketplaces
             store_links = []
-            store_links.append({"store": "Zalando", "url": f"{STORE_SEARCH_URLS['zalando']}{query_encoded}", "icon": "🛒"})
-            store_links.append({"store": "ASOS", "url": f"{STORE_SEARCH_URLS['asos']}{query_encoded}", "icon": "🛍️"})
             
-            if brand_lower in ["nike", "jordan", "air force", "air max"]:
-                store_links.insert(0, {"store": "Nike", "url": f"{STORE_SEARCH_URLS['nike']}{query_encoded}", "icon": "✓"})
-            elif brand_lower in ["h&m", "hm"]:
-                store_links.insert(0, {"store": "H&M", "url": f"{STORE_SEARCH_URLS['hm']}{query_encoded}", "icon": "🏪"})
-            elif brand_lower in ["zara"]:
-                store_links.insert(0, {"store": "Zara", "url": f"{STORE_SEARCH_URLS['zara']}{query_encoded}", "icon": "🏬"})
-            elif brand_lower in ["uniqlo"]:
-                store_links.insert(0, {"store": "Uniqlo", "url": f"{STORE_SEARCH_URLS['uniqlo']}{query_encoded}", "icon": "🇯🇵"})
+            # Check for official brand store
+            official_store = None
+            for brand_key, store_info in BRAND_STORES.items():
+                if brand_key in brand_lower:
+                    official_store = store_info
+                    break
             
-            # Category-based image
-            cat = item.get("category", "haut").lower()
-            color = item.get("color", "").lower()
-            image = DEFAULT_IMAGE
-            if "haut" in cat or "t-shirt" in cat:
-                image = CATEGORY_IMAGES.get("tshirt_manches_courtes", {}).get("default", DEFAULT_IMAGE)
-            elif "pull" in cat or "sweat" in cat:
-                image = CATEGORY_IMAGES.get("pull", {}).get("default", DEFAULT_IMAGE)
-            elif "hoodie" in cat:
-                image = CATEGORY_IMAGES.get("hoodie", {}).get("default", DEFAULT_IMAGE)
-            elif "veste" in cat or "blouson" in cat:
-                image = CATEGORY_IMAGES.get("doudoune", {}).get("default", DEFAULT_IMAGE)
-            elif "manteau" in cat or "doudoune" in cat:
-                image = CATEGORY_IMAGES.get("doudoune", {}).get("default", DEFAULT_IMAGE)
-            elif "jean" in cat or "pantalon" in cat or "bas" in cat:
-                image = CATEGORY_IMAGES.get("jean", {}).get("default", DEFAULT_IMAGE)
-            elif "chaussure" in cat or "sneaker" in cat or "boot" in cat:
-                image = CATEGORY_IMAGES.get("sneakers", {}).get("default", DEFAULT_IMAGE)
+            if official_store:
+                store_links.append({
+                    "store": official_store["name"],
+                    "url": f"{official_store['url']}{query_encoded}",
+                    "icon": official_store["icon"],
+                    "official": True
+                })
+            
+            # Add marketplaces
+            store_links.append({"store": "Zalando", "url": f"https://www.zalando.fr/catalogue/?q={query_encoded}", "icon": "🛒", "official": False})
+            store_links.append({"store": "ASOS", "url": f"https://www.asos.com/fr/search/?q={query_encoded}", "icon": "🛍️", "official": False})
             
             enriched_items.append({
                 "name": item.get("name", ""),
