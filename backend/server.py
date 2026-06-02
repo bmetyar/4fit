@@ -13,6 +13,11 @@ import uuid
 from datetime import datetime
 import httpx
 from emergentintegrations.llm.chat import LlmChat, UserMessage
+from ddgs import DDGS
+import asyncio
+from concurrent.futures import ThreadPoolExecutor
+
+_executor = ThreadPoolExecutor(max_workers=3)
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -844,110 +849,33 @@ PRODUCT_IMAGES = {
     "ceinture_default": "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=400&h=400&fit=crop",
 }
 
-def find_product_image(name: str, category: str, color: str, brand: str) -> str:
-    """Find the best matching product image"""
-    name_l = name.lower()
-    cat_l = category.lower()
-    color_l = color.lower()
-    brand_l = brand.lower()
-    
-    # Try brand-specific
-    if "nike" in brand_l or "air force" in name_l or "jordan" in name_l:
-        return PRODUCT_IMAGES.get("sneakers_nike", PRODUCT_IMAGES["sneakers_default"])
-    
-    # T-shirts
-    if "t-shirt" in cat_l or "tee" in cat_l or "haut" in cat_l:
-        if "blanc" in color_l or "white" in color_l:
-            return PRODUCT_IMAGES["tshirt_white"]
-        if "noir" in color_l or "black" in color_l:
-            return PRODUCT_IMAGES["tshirt_black"]
-        return PRODUCT_IMAGES["tshirt_default"]
-    
-    # Chemises
-    if "chemise" in cat_l or "shirt" in name_l:
-        if "blanc" in color_l or "white" in color_l:
-            return PRODUCT_IMAGES["chemise_white"]
-        if "bleu" in color_l or "blue" in color_l:
-            return PRODUCT_IMAGES["chemise_blue"]
-        return PRODUCT_IMAGES["chemise_default"]
-    
-    # Pulls & Hoodies
-    if "hoodie" in cat_l or "hoodie" in name_l or "capuche" in name_l:
-        if "noir" in color_l or "black" in color_l:
-            return PRODUCT_IMAGES["hoodie_black"]
-        return PRODUCT_IMAGES["hoodie_default"]
-    if "pull" in cat_l or "sweat" in cat_l or "pull" in name_l:
-        if "sweat" in name_l:
-            return PRODUCT_IMAGES["sweat_default"]
-        return PRODUCT_IMAGES["pull_default"]
-    
-    # Vestes
-    if "bomber" in cat_l or "bomber" in name_l:
-        return PRODUCT_IMAGES["bomber_default"]
-    if "blazer" in cat_l or "blazer" in name_l:
-        return PRODUCT_IMAGES["blazer_default"]
-    if "doudoune" in cat_l or "puffer" in name_l or "doudoune" in name_l:
-        return PRODUCT_IMAGES["doudoune_default"]
-    if "parka" in cat_l or "parka" in name_l:
-        return PRODUCT_IMAGES["parka_default"]
-    if "manteau" in cat_l or "coat" in name_l:
-        return PRODUCT_IMAGES["manteau_default"]
-    if "veste" in cat_l or "jacket" in name_l:
-        if "jean" in name_l or "denim" in name_l:
-            return PRODUCT_IMAGES["veste_jean"]
-        return PRODUCT_IMAGES["bomber_default"]
-    
-    # Jeans
-    if "jean" in cat_l or "jean" in name_l or "denim" in name_l:
-        if "noir" in color_l or "black" in color_l:
-            return PRODUCT_IMAGES["jean_black"]
-        return PRODUCT_IMAGES["jean_blue"]
-    
-    # Pantalons
-    if "chino" in name_l:
-        return PRODUCT_IMAGES["chino_beige"]
-    if "cargo" in name_l:
-        return PRODUCT_IMAGES["cargo_default"]
-    if "jogging" in name_l or "jogger" in name_l:
-        return PRODUCT_IMAGES["jogging_default"]
-    if "short" in cat_l or "short" in name_l:
-        return PRODUCT_IMAGES["short_default"]
-    if "pantalon" in cat_l or "bas" in cat_l or "pant" in name_l:
-        if "noir" in color_l or "black" in color_l:
-            return PRODUCT_IMAGES["pantalon_black"]
-        return PRODUCT_IMAGES["pantalon_default"]
-    
-    # Chaussures
-    if "sneaker" in cat_l or "chaussure" in cat_l or "sneaker" in name_l or "basket" in name_l:
-        if "blanc" in color_l or "white" in color_l:
-            return PRODUCT_IMAGES["sneakers_white"]
-        if "noir" in color_l or "black" in color_l:
-            return PRODUCT_IMAGES["sneakers_black"]
-        return PRODUCT_IMAGES["sneakers_default"]
-    if "boot" in cat_l or "boot" in name_l or "bottine" in name_l:
-        return PRODUCT_IMAGES["boots_default"]
-    if "mocassin" in name_l or "loafer" in name_l:
-        return PRODUCT_IMAGES["mocassins_default"]
-    if "derby" in name_l or "richelieu" in name_l:
-        return PRODUCT_IMAGES["derbies_default"]
-    
-    # Accessoires
-    if "casquette" in name_l or "cap" in name_l:
-        return PRODUCT_IMAGES["casquette_default"]
-    if "bonnet" in name_l or "beanie" in name_l:
-        return PRODUCT_IMAGES["bonnet_default"]
-    if "sac" in name_l or "bag" in name_l or "tote" in name_l:
-        return PRODUCT_IMAGES["sac_default"]
-    if "montre" in name_l or "watch" in name_l:
-        return PRODUCT_IMAGES["montre_default"]
-    if "lunettes" in name_l or "sunglasses" in name_l:
-        return PRODUCT_IMAGES["lunettes_default"]
-    if "écharpe" in name_l or "echarpe" in name_l or "scarf" in name_l:
-        return PRODUCT_IMAGES["echarpe_default"]
-    if "ceinture" in name_l or "belt" in name_l:
-        return PRODUCT_IMAGES["ceinture_default"]
-    
+def search_product_image(query: str) -> str:
+    """Search for a real product image using DuckDuckGo"""
+    try:
+        results = list(DDGS().images(query, max_results=5))
+        if results:
+            for r in results:
+                url = r.get('image', '')
+                # Filter: must be a reasonable product image URL
+                if (url and 
+                    not url.endswith('.svg') and 
+                    'logo' not in url.lower() and
+                    len(url) < 500 and
+                    any(ext in url.lower() for ext in ['.jpg', '.jpeg', '.png', '.webp']) and
+                    not any(bad in url.lower() for bad in ['tumblr', 'babesource', 'reddit', 'facebook', 'twitter', 'tiktok'])):
+                    return url
+            # Fallback to first result if all filtered
+            return results[0].get('image', DEFAULT_IMAGE)
+    except Exception as e:
+        logger.warning(f"Image search failed for '{query}': {e}")
     return DEFAULT_IMAGE
+
+def search_images_batch(queries: list) -> list:
+    """Search multiple product images"""
+    results = []
+    for q in queries:
+        results.append(search_product_image(q))
+    return results
 
 @api_router.post("/shopping-outfit")
 async def generate_shopping_outfit(request: ShoppingRequest):
@@ -997,13 +925,21 @@ PROFIL CLIENT:
 - Style: {style_pref}
 - Inspiration: {country_info['flag']} {country_info['style_note']}
 
+MÉTÉO - C'EST CRITIQUE, ADAPTE LA TENUE:
+- Température actuelle: {temp}°C
+- Si < 5°C: Doudoune/manteau + pull + sous-couche + bonnet/écharpe. PAS de t-shirt seul!
+- Si 5-12°C: Veste chaude + pull ou hoodie + base. Layering 3 couches minimum.
+- Si 12-18°C: Veste légère + t-shirt ou chemise. 2 couches.
+- Si 18-25°C: T-shirt ou chemise légère. Pas de veste. Matières légères.
+- Si > 25°C: Short/t-shirt léger. Sandales possibles. Pas de couches superflues.
+
 RÈGLES:
-1. Propose 5-7 articles pour une tenue COMPLÈTE avec layering logique
-2. Chaque article doit être un VRAI produit de marque réaliste (Nike, Zara, H&M, Uniqlo, COS, Levi's, Adidas, New Balance, The North Face, etc.)
-3. Donne le nom exact du produit, la marque, la couleur, le prix estimé en EUR
-4. Choisis des couleurs qui SUBLIMENT ce teint ({skin_info['name']})
-5. Adapte les coupes à la morphologie ({body_info['name']})
-6. Occasion: {occasion}
+1. Propose 5-7 articles pour une tenue COMPLÈTE adaptée à {temp}°C
+2. Chaque article = VRAI produit de marque (Nike, Zara, H&M, Uniqlo, COS, Levi's, Adidas, New Balance, The North Face, etc.)
+3. Nom exact du produit, marque, couleur, prix estimé en EUR
+4. Couleurs qui SUBLIMENT ce teint ({skin_info['name']})
+5. Coupes adaptées à la morphologie ({body_info['name']})
+6. search_query = "marque + nom produit + couleur" (pour trouver le vrai produit en image)
 
 RÉPONSE JSON UNIQUEMENT (pas de texte avant/après):
 {{
@@ -1015,11 +951,11 @@ RÉPONSE JSON UNIQUEMENT (pas de texte avant/après):
       "category": "haut/pull/veste/manteau/bas/chaussures/accessoire",
       "price": 49.99,
       "size_tip": "conseil taille pour cette morphologie",
-      "search_query": "requête de recherche courte pour trouver ce produit"
+      "search_query": "marque nom-produit couleur"
     }}
   ],
   "total_price": 250,
-  "style_summary": "description courte du look",
+  "style_summary": "description courte du look adaptée à {temp}°C",
   "color_explanation": "pourquoi ces couleurs sont parfaites pour ce teint",
   "fit_explanation": "pourquoi ces coupes sont adaptées à cette morphologie"
 }}"""
@@ -1050,8 +986,9 @@ RÉPONSE JSON UNIQUEMENT (pas de texte avant/après):
             item_color = item.get("color", "")
             item_cat = item.get("category", "")
             
-            # Find best matching product image
-            image = find_product_image(item_name, item_cat, item_color, brand_lower)
+            # Find best matching product image via web search
+            search_query = item.get("search_query", f"{item.get('brand', '')} {item.get('name', '')}")
+            image = search_product_image(f"{search_query} product photo")
             
             # Build store links - official store FIRST, then marketplaces
             store_links = []
