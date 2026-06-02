@@ -746,6 +746,177 @@ async def get_weather(city: str):
         logger.error(f"Weather API error: {e}")
         raise HTTPException(status_code=500, detail="Service météo indisponible")
 
+class ShoppingRequest(BaseModel):
+    temperature: Optional[float] = None
+    occasion: Optional[str] = None  # casual, work, soiree, sport
+
+STORE_SEARCH_URLS = {
+    "zalando": "https://www.zalando.fr/catalogue/?q=",
+    "asos": "https://www.asos.com/fr/search/?q=",
+    "nike": "https://www.nike.com/fr/w?q=",
+    "hm": "https://www2.hm.com/fr_fr/search-results.html?q=",
+    "zara": "https://www.zara.com/fr/fr/search?searchTerm=",
+    "uniqlo": "https://www.uniqlo.com/fr/fr/search?q=",
+}
+
+@api_router.post("/shopping-outfit")
+async def generate_shopping_outfit(request: ShoppingRequest):
+    """AI generates a full outfit suggestion with real product links to buy"""
+    profile = await db.profile.find_one({})
+    if not profile:
+        profile = UserProfile().dict()
+    
+    gender = profile.get("gender", "homme")
+    skin_tone = profile.get("skin_tone", "miel")
+    hair_color = profile.get("hair_color", "brun")
+    eye_color = profile.get("eye_color", "marron")
+    body_shape = profile.get("body_shape", "rectangle_h")
+    height = profile.get("height", "moyen")
+    style_pref = profile.get("style_preference", "casual")
+    country = profile.get("country", "france")
+    
+    skin_info = SKIN_TONES.get(skin_tone, SKIN_TONES["miel"])
+    body_info = BODY_SHAPES.get(body_shape, BODY_SHAPES["rectangle_h"])
+    height_info = HEIGHT_RANGES.get(height, HEIGHT_RANGES["moyen"])
+    country_info = COUNTRIES.get(country, COUNTRIES["france"])
+    hair_info = HAIR_COLORS.get(hair_color, HAIR_COLORS["brun"])
+    eye_info = EYE_COLORS.get(eye_color, EYE_COLORS["marron"])
+    
+    temp = request.temperature or 20
+    occasion = request.occasion or "casual"
+    
+    llm_key = os.environ.get('EMERGENT_LLM_KEY', '')
+    if not llm_key:
+        raise HTTPException(status_code=500, detail="LLM key not configured")
+    
+    try:
+        gender_text = "un homme" if gender == "homme" else "une femme" if gender == "femme" else "une personne non-binaire"
+        gender_section = "homme" if gender == "homme" else "femme" if gender == "femme" else "unisexe"
+        
+        chat = LlmChat(
+            api_key=llm_key,
+            session_id=f"shopping-{uuid.uuid4()}",
+            system_message=f"""Tu es un personal shopper expert. Tu recommandes des VRAIS produits à acheter pour {gender_text}.
+
+PROFIL CLIENT:
+- Teint: {skin_info['name']} (sous-ton {skin_info['undertone']})
+- Cheveux: {hair_info['name']}, Yeux: {eye_info['name']}
+- Couleurs idéales: {', '.join(skin_info['best_colors'])}
+- Silhouette: {body_info['name']} - {body_info['tips']}
+- Taille: {height_info['range']} - {height_info['tips']}
+- Style: {style_pref}
+- Inspiration: {country_info['flag']} {country_info['style_note']}
+
+RÈGLES:
+1. Propose 5-7 articles pour une tenue COMPLÈTE avec layering logique
+2. Chaque article doit être un VRAI produit de marque réaliste (Nike, Zara, H&M, Uniqlo, COS, Levi's, Adidas, New Balance, The North Face, etc.)
+3. Donne le nom exact du produit, la marque, la couleur, le prix estimé en EUR
+4. Choisis des couleurs qui SUBLIMENT ce teint ({skin_info['name']})
+5. Adapte les coupes à la morphologie ({body_info['name']})
+6. Occasion: {occasion}
+
+RÉPONSE JSON UNIQUEMENT (pas de texte avant/après):
+{{
+  "items": [
+    {{
+      "name": "nom produit exact",
+      "brand": "marque",
+      "color": "couleur",
+      "category": "haut/pull/veste/manteau/bas/chaussures/accessoire",
+      "price": 49.99,
+      "size_tip": "conseil taille pour cette morphologie",
+      "search_query": "requête de recherche courte pour trouver ce produit"
+    }}
+  ],
+  "total_price": 250,
+  "style_summary": "description courte du look",
+  "color_explanation": "pourquoi ces couleurs sont parfaites pour ce teint",
+  "fit_explanation": "pourquoi ces coupes sont adaptées à cette morphologie"
+}}"""
+        ).with_model("openai", "gpt-4o-mini")
+        
+        user_msg = UserMessage(
+            text=f"Température: {temp}°C. Occasion: {occasion}. Genre: {gender_section}. Propose une tenue complète à acheter."
+        )
+        
+        response_text = await chat.send_message(user_msg)
+        logger.info(f"Shopping AI response: {response_text}")
+        
+        # Parse JSON response
+        json_match = re.search(r'\{.*\}', response_text, re.DOTALL)
+        if not json_match:
+            raise ValueError("No JSON in response")
+        
+        ai_result = json.loads(json_match.group())
+        items = ai_result.get("items", [])
+        
+        # Enrich items with store links and search images
+        enriched_items = []
+        for item in items:
+            query = item.get("search_query", f"{item.get('brand', '')} {item.get('name', '')}")
+            query_encoded = query.replace(" ", "+")
+            brand_lower = item.get("brand", "").lower()
+            
+            # Generate store links
+            store_links = []
+            store_links.append({"store": "Zalando", "url": f"{STORE_SEARCH_URLS['zalando']}{query_encoded}", "icon": "🛒"})
+            store_links.append({"store": "ASOS", "url": f"{STORE_SEARCH_URLS['asos']}{query_encoded}", "icon": "🛍️"})
+            
+            if brand_lower in ["nike", "jordan", "air force", "air max"]:
+                store_links.insert(0, {"store": "Nike", "url": f"{STORE_SEARCH_URLS['nike']}{query_encoded}", "icon": "✓"})
+            elif brand_lower in ["h&m", "hm"]:
+                store_links.insert(0, {"store": "H&M", "url": f"{STORE_SEARCH_URLS['hm']}{query_encoded}", "icon": "🏪"})
+            elif brand_lower in ["zara"]:
+                store_links.insert(0, {"store": "Zara", "url": f"{STORE_SEARCH_URLS['zara']}{query_encoded}", "icon": "🏬"})
+            elif brand_lower in ["uniqlo"]:
+                store_links.insert(0, {"store": "Uniqlo", "url": f"{STORE_SEARCH_URLS['uniqlo']}{query_encoded}", "icon": "🇯🇵"})
+            
+            # Category-based image
+            cat = item.get("category", "haut").lower()
+            color = item.get("color", "").lower()
+            image = DEFAULT_IMAGE
+            if "haut" in cat or "t-shirt" in cat:
+                image = CATEGORY_IMAGES.get("tshirt_manches_courtes", {}).get("default", DEFAULT_IMAGE)
+            elif "pull" in cat or "sweat" in cat:
+                image = CATEGORY_IMAGES.get("pull", {}).get("default", DEFAULT_IMAGE)
+            elif "hoodie" in cat:
+                image = CATEGORY_IMAGES.get("hoodie", {}).get("default", DEFAULT_IMAGE)
+            elif "veste" in cat or "blouson" in cat:
+                image = CATEGORY_IMAGES.get("doudoune", {}).get("default", DEFAULT_IMAGE)
+            elif "manteau" in cat or "doudoune" in cat:
+                image = CATEGORY_IMAGES.get("doudoune", {}).get("default", DEFAULT_IMAGE)
+            elif "jean" in cat or "pantalon" in cat or "bas" in cat:
+                image = CATEGORY_IMAGES.get("jean", {}).get("default", DEFAULT_IMAGE)
+            elif "chaussure" in cat or "sneaker" in cat or "boot" in cat:
+                image = CATEGORY_IMAGES.get("sneakers", {}).get("default", DEFAULT_IMAGE)
+            
+            enriched_items.append({
+                "name": item.get("name", ""),
+                "brand": item.get("brand", ""),
+                "color": item.get("color", ""),
+                "category": item.get("category", ""),
+                "price": item.get("price", 0),
+                "size_tip": item.get("size_tip", ""),
+                "image": image,
+                "store_links": store_links
+            })
+        
+        return {
+            "items": enriched_items,
+            "total_price": ai_result.get("total_price", sum(i.get("price", 0) for i in items)),
+            "style_summary": ai_result.get("style_summary", ""),
+            "color_explanation": ai_result.get("color_explanation", ""),
+            "fit_explanation": ai_result.get("fit_explanation", ""),
+            "outfit_id": str(uuid.uuid4())
+        }
+        
+    except json.JSONDecodeError as e:
+        logger.error(f"JSON parse error: {e}, raw: {response_text[:500]}")
+        raise HTTPException(status_code=500, detail="Erreur de parsing IA")
+    except Exception as e:
+        logger.error(f"Shopping AI error: {e}")
+        raise HTTPException(status_code=500, detail=f"Erreur IA: {str(e)}")
+
 app.include_router(api_router)
 app.add_middleware(CORSMiddleware, allow_credentials=True, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')

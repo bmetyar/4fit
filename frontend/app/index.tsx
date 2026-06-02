@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity, TextInput, ScrollView,
   Image, Alert, ActivityIndicator, Modal, Platform, KeyboardAvoidingView,
-  Keyboard, RefreshControl, Dimensions,
+  Keyboard, RefreshControl, Dimensions, Linking,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
@@ -23,6 +23,15 @@ interface ParsedInfo { category_label: string; colors: string[]; primary_color: 
 interface Profile {
   gender: string; country: string; skin_tone: string; hair_color: string;
   eye_color: string; body_shape: string; height: string; style_preference: string; city: string;
+}
+interface ShopItem {
+  name: string; brand: string; color: string; category: string;
+  price: number; size_tip: string; image: string;
+  store_links: { store: string; url: string; icon: string }[];
+}
+interface ShopOutfit {
+  items: ShopItem[]; total_price: number; style_summary: string;
+  color_explanation: string; fit_explanation: string; outfit_id: string;
 }
 
 const CH: Record<string, string> = {
@@ -194,6 +203,9 @@ export default function App() {
   const [newCity, setNewCity] = useState('');
   const [parsedInfo, setParsedInfo] = useState<ParsedInfo|null>(null);
   const [wardrobeTab, setWardrobeTab] = useState<'category'|'brand'>('category');
+  const [outfitMode, setOutfitMode] = useState<'wardrobe'|'shopping'>('wardrobe');
+  const [shopOutfit, setShopOutfit] = useState<ShopOutfit|null>(null);
+  const [shopLoading, setShopLoading] = useState(false);
   const [profile, setProfile] = useState<Profile>({
     gender:'homme', country:'france', skin_tone:'miel', hair_color:'brun',
     eye_color:'marron', body_shape:'rectangle_h', height:'moyen',
@@ -294,6 +306,21 @@ export default function App() {
     if (!r.canceled && r.assets[0].base64) setNewImage(`data:image/jpeg;base64,${r.assets[0].base64}`);
   };
 
+  const generateShoppingOutfit = async () => {
+    setShopLoading(true); setShopOutfit(null);
+    try {
+      const r = await fetch(`${API}/api/shopping-outfit`, {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ temperature: weather?.temperature || 20 })
+      });
+      if (r.ok) setShopOutfit(await r.json());
+      else { const e = await r.json(); Alert.alert('', e.detail || 'Erreur'); }
+    } catch(e) { Alert.alert('', 'Erreur de connexion'); }
+    setShopLoading(false);
+  };
+
+  const openLink = (url: string) => { Linking.openURL(url).catch(() => {}); };
+
   const grouped = clothes.reduce((acc, item) => {
     let g = 'accessories';
     for (const [k, cats] of Object.entries(GROUPS)) { if (cats.includes(item.category)) { g = k; break; } }
@@ -348,52 +375,119 @@ export default function App() {
             {/* ============ OUTFIT TAB ============ */}
             {tab === 'outfit' && (
               <>
-                <TouchableOpacity testID="generate-btn" style={s.genBtn} onPress={generateOutfit} disabled={loading}>
-                  {loading ? <ActivityIndicator color="#fff" /> : (<><Ionicons name="sparkles" size={20} color="#fff" style={{marginRight:8}} /><Text style={s.genBtnT}>Générer ma tenue</Text></>)}
-                </TouchableOpacity>
+                {/* Mode Toggle */}
+                <View style={s.modeToggle}>
+                  <TouchableOpacity testID="mode-wardrobe" style={[s.modeBtn, outfitMode==='wardrobe'&&s.modeBtnActive]} onPress={()=>setOutfitMode('wardrobe')}>
+                    <Ionicons name="shirt-outline" size={16} color={outfitMode==='wardrobe'?'#fff':'#1D1D1F'} />
+                    <Text style={[s.modeBtnT, outfitMode==='wardrobe'&&s.modeBtnTActive]}>Ma garde-robe</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity testID="mode-shopping" style={[s.modeBtn, outfitMode==='shopping'&&s.modeBtnActive]} onPress={()=>setOutfitMode('shopping')}>
+                    <Ionicons name="bag-outline" size={16} color={outfitMode==='shopping'?'#fff':'#1D1D1F'} />
+                    <Text style={[s.modeBtnT, outfitMode==='shopping'&&s.modeBtnTActive]}>Shopping</Text>
+                  </TouchableOpacity>
+                </View>
 
-                {outfit && (
-                  <View style={s.outfitCard}>
-                    <View style={s.outfitHead}>
-                      <Text style={s.outfitTitle}>Ta tenue</Text>
-                      <View style={s.outfitPill}><Text style={s.outfitPillT}>{outfit.layers_count} couche{outfit.layers_count>1?'s':''}</Text></View>
-                    </View>
-                    <View style={s.warmthRow}><Ionicons name="thermometer-outline" size={16} color="#86868B" /><Text style={s.warmthText}>{outfit.warmth_level}</Text></View>
-                    {outfit.color_advice && <View style={[s.tipBox, {backgroundColor:'#FFF3E0'}]}><Text style={[s.tipText, {color:'#E65100'}]}>{outfit.color_advice}</Text></View>}
-                    {outfit.fit_advice && <View style={[s.tipBox, {backgroundColor:'#E8F5E9'}]}><Text style={[s.tipText, {color:'#2E7D32'}]}>{outfit.fit_advice}</Text></View>}
+                {outfitMode === 'wardrobe' ? (
+                  <>
+                    <TouchableOpacity testID="generate-btn" style={s.genBtn} onPress={generateOutfit} disabled={loading}>
+                      {loading ? <ActivityIndicator color="#fff" /> : (<><Ionicons name="sparkles" size={20} color="#fff" style={{marginRight:8}} /><Text style={s.genBtnT}>Générer ma tenue</Text></>)}
+                    </TouchableOpacity>
 
-                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.outfitScroll}>
-                      {sortedOutfitItems.map((item, i) => (
-                        <View key={item.id+i} style={s.outfitItem}>
-                          <Image source={{uri:item.image||''}} style={s.outfitImg} />
-                          <Text style={s.outfitName} numberOfLines={2}>{item.name}</Text>
-                          <Text style={s.outfitCat}>{item.category_label}</Text>
-                          <View style={s.layerBadge}><Text style={s.layerBadgeT}>L{item.layer}</Text></View>
+                    {outfit && (
+                      <View style={s.outfitCard}>
+                        <View style={s.outfitHead}>
+                          <Text style={s.outfitTitle}>Ta tenue</Text>
+                          <View style={s.outfitPill}><Text style={s.outfitPillT}>{outfit.layers_count} couche{outfit.layers_count>1?'s':''}</Text></View>
                         </View>
-                      ))}
-                    </ScrollView>
+                        <View style={s.warmthRow}><Ionicons name="thermometer-outline" size={16} color="#86868B" /><Text style={s.warmthText}>{outfit.warmth_level}</Text></View>
+                        {outfit.color_advice && <View style={[s.tipBox, {backgroundColor:'#FFF3E0'}]}><Text style={[s.tipText, {color:'#E65100'}]}>{outfit.color_advice}</Text></View>}
+                        {outfit.fit_advice && <View style={[s.tipBox, {backgroundColor:'#E8F5E9'}]}><Text style={[s.tipText, {color:'#2E7D32'}]}>{outfit.fit_advice}</Text></View>}
 
-                    <View style={s.reactions}>
-                      <TouchableOpacity testID="react-dislike" style={[s.reactBtn, s.reactDislike, reacted==='dislike'&&s.reactDislikeActive]} onPress={()=>reactToOutfit('dislike')}><Ionicons name="close" size={24} color={reacted==='dislike'?'#fff':'#FF3B30'} /></TouchableOpacity>
-                      <TouchableOpacity testID="react-neutral" style={[s.reactBtn, s.reactNeutral, reacted==='neutral'&&s.reactNeutralActive]} onPress={()=>reactToOutfit('neutral')}><Ionicons name="refresh" size={24} color={reacted==='neutral'?'#fff':'#8E8E93'} /></TouchableOpacity>
-                      <TouchableOpacity testID="react-like" style={[s.reactBtn, s.reactLike, reacted==='like'&&s.reactLikeActive]} onPress={()=>reactToOutfit('like')}><Ionicons name="heart" size={24} color={reacted==='like'?'#fff':'#34C759'} /></TouchableOpacity>
-                    </View>
+                        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.outfitScroll}>
+                          {sortedOutfitItems.map((item, i) => (
+                            <View key={item.id+i} style={s.outfitItem}>
+                              <Image source={{uri:item.image||''}} style={s.outfitImg} />
+                              <Text style={s.outfitName} numberOfLines={2}>{item.name}</Text>
+                              <Text style={s.outfitCat}>{item.category_label}</Text>
+                              <View style={s.layerBadge}><Text style={s.layerBadgeT}>L{item.layer}</Text></View>
+                            </View>
+                          ))}
+                        </ScrollView>
 
-                    <View style={s.feedbackRow}>
-                      <TextInput testID="feedback-input" style={s.feedbackInput} placeholder="plus chaud, plus pro, plus streetwear..." placeholderTextColor="#A1A1A6" value={feedbackText} onChangeText={setFeedbackText} returnKeyType="send" blurOnSubmit onSubmitEditing={sendFeedback} editable={!adjusting} />
-                      {adjusting ? <View style={s.feedbackLoading}><ActivityIndicator size="small" color="#1D1D1F" /></View>
-                        : <TouchableOpacity testID="feedback-send" style={s.feedbackSend} onPress={sendFeedback}><Ionicons name="arrow-up-circle" size={34} color={feedbackText.trim()?'#1D1D1F':'#D1D1D6'} /></TouchableOpacity>}
-                    </View>
-                    <Text style={s.feedbackHint}>Appuyez sur Entrée pour ajuster instantanément</Text>
-                  </View>
-                )}
+                        <View style={s.reactions}>
+                          <TouchableOpacity testID="react-dislike" style={[s.reactBtn, s.reactDislike, reacted==='dislike'&&s.reactDislikeActive]} onPress={()=>reactToOutfit('dislike')}><Ionicons name="close" size={24} color={reacted==='dislike'?'#fff':'#FF3B30'} /></TouchableOpacity>
+                          <TouchableOpacity testID="react-neutral" style={[s.reactBtn, s.reactNeutral, reacted==='neutral'&&s.reactNeutralActive]} onPress={()=>reactToOutfit('neutral')}><Ionicons name="refresh" size={24} color={reacted==='neutral'?'#fff':'#8E8E93'} /></TouchableOpacity>
+                          <TouchableOpacity testID="react-like" style={[s.reactBtn, s.reactLike, reacted==='like'&&s.reactLikeActive]} onPress={()=>reactToOutfit('like')}><Ionicons name="heart" size={24} color={reacted==='like'?'#fff':'#34C759'} /></TouchableOpacity>
+                        </View>
 
-                {!outfit && !loading && (
-                  <View style={s.emptyOutfit}>
-                    <Ionicons name="sparkles" size={56} color="#D1D1D6" />
-                    <Text style={s.emptyTitle}>Prêt à styliser</Text>
-                    <Text style={s.emptyT}>Votre tenue parfaite basée sur la météo, votre teint, morphologie et style</Text>
-                  </View>
+                        <View style={s.feedbackRow}>
+                          <TextInput testID="feedback-input" style={s.feedbackInput} placeholder="plus chaud, plus pro, plus streetwear..." placeholderTextColor="#A1A1A6" value={feedbackText} onChangeText={setFeedbackText} returnKeyType="send" blurOnSubmit onSubmitEditing={sendFeedback} editable={!adjusting} />
+                          {adjusting ? <View style={s.feedbackLoading}><ActivityIndicator size="small" color="#1D1D1F" /></View>
+                            : <TouchableOpacity testID="feedback-send" style={s.feedbackSend} onPress={sendFeedback}><Ionicons name="arrow-up-circle" size={34} color={feedbackText.trim()?'#1D1D1F':'#D1D1D6'} /></TouchableOpacity>}
+                        </View>
+                        <Text style={s.feedbackHint}>Appuyez sur Entrée pour ajuster instantanément</Text>
+                      </View>
+                    )}
+
+                    {!outfit && !loading && (
+                      <View style={s.emptyOutfit}>
+                        <Ionicons name="sparkles" size={56} color="#D1D1D6" />
+                        <Text style={s.emptyTitle}>Prêt à styliser</Text>
+                        <Text style={s.emptyT}>Votre tenue parfaite basée sur la météo, votre teint, morphologie et style</Text>
+                      </View>
+                    )}
+                  </>
+                ) : (
+                  /* ===== SHOPPING MODE ===== */
+                  <>
+                    <TouchableOpacity testID="shop-generate-btn" style={s.shopBtn} onPress={generateShoppingOutfit} disabled={shopLoading}>
+                      {shopLoading ? <ActivityIndicator color="#fff" /> : (<><Ionicons name="bag-handle" size={20} color="#fff" style={{marginRight:8}} /><Text style={s.genBtnT}>Trouver ma tenue</Text></>)}
+                    </TouchableOpacity>
+
+                    {shopOutfit && (
+                      <View style={s.outfitCard}>
+                        <View style={s.outfitHead}>
+                          <Text style={s.outfitTitle}>Shopping</Text>
+                          <View style={s.pricePill}><Text style={s.pricePillT}>~{shopOutfit.total_price}€</Text></View>
+                        </View>
+                        
+                        <Text style={s.shopSummary}>{shopOutfit.style_summary}</Text>
+                        
+                        {shopOutfit.color_explanation && <View style={[s.tipBox, {backgroundColor:'#FFF3E0'}]}><Text style={[s.tipText, {color:'#E65100'}]}>🎨 {shopOutfit.color_explanation}</Text></View>}
+                        {shopOutfit.fit_explanation && <View style={[s.tipBox, {backgroundColor:'#E8F5E9'}]}><Text style={[s.tipText, {color:'#2E7D32'}]}>👔 {shopOutfit.fit_explanation}</Text></View>}
+                        
+                        {shopOutfit.items.map((item, i) => (
+                          <View key={i} style={s.shopCard}>
+                            <Image source={{uri: item.image}} style={s.shopImg} />
+                            <View style={s.shopInfo}>
+                              <Text style={s.shopBrand}>{item.brand}</Text>
+                              <Text style={s.shopName}>{item.name}</Text>
+                              <Text style={s.shopColor}>{item.color} · {item.category}</Text>
+                              <Text style={s.shopPrice}>{item.price}€</Text>
+                              {item.size_tip ? <Text style={s.shopSizeTip}>{item.size_tip}</Text> : null}
+                              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.shopLinks}>
+                                {item.store_links.map((link, j) => (
+                                  <TouchableOpacity key={j} testID={`shop-link-${i}-${j}`} style={s.shopLinkBtn} onPress={()=>openLink(link.url)}>
+                                    <Text style={s.shopLinkIcon}>{link.icon}</Text>
+                                    <Text style={s.shopLinkText}>{link.store}</Text>
+                                    <Ionicons name="open-outline" size={12} color="#fff" />
+                                  </TouchableOpacity>
+                                ))}
+                              </ScrollView>
+                            </View>
+                          </View>
+                        ))}
+                      </View>
+                    )}
+
+                    {!shopOutfit && !shopLoading && (
+                      <View style={s.emptyOutfit}>
+                        <Ionicons name="bag-outline" size={56} color="#D1D1D6" />
+                        <Text style={s.emptyTitle}>Mode Shopping</Text>
+                        <Text style={s.emptyT}>L'IA vous propose des tenues complètes avec des liens directs vers Zalando, Nike, ASOS et plus</Text>
+                      </View>
+                    )}
+                  </>
                 )}
               </>
             )}
@@ -658,6 +752,27 @@ const s = StyleSheet.create({
   scroll:{padding:20,paddingBottom:100},
   genBtn:{backgroundColor:'#1D1D1F',paddingVertical:18,borderRadius:16,alignItems:'center',marginBottom:20,flexDirection:'row',justifyContent:'center'},
   genBtnT:{fontSize:17,fontWeight:'700',color:'#fff'},
+  modeToggle:{flexDirection:'row',backgroundColor:'#E5E5EA',borderRadius:12,padding:3,marginBottom:16},
+  modeBtn:{flex:1,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6,paddingVertical:11,borderRadius:10},
+  modeBtnActive:{backgroundColor:'#1D1D1F'},
+  modeBtnT:{fontSize:14,fontWeight:'600',color:'#1D1D1F'},
+  modeBtnTActive:{color:'#fff'},
+  shopBtn:{backgroundColor:'#4A90D9',paddingVertical:18,borderRadius:16,alignItems:'center',marginBottom:20,flexDirection:'row',justifyContent:'center'},
+  pricePill:{backgroundColor:'#E8F5E9',paddingHorizontal:14,paddingVertical:6,borderRadius:14},
+  pricePillT:{fontSize:14,fontWeight:'700',color:'#2E7D32'},
+  shopSummary:{fontSize:15,color:'#666',lineHeight:22,marginBottom:12},
+  shopCard:{flexDirection:'row',backgroundColor:'#F8F8FA',borderRadius:18,padding:14,gap:14,marginBottom:12},
+  shopImg:{width:80,height:80,borderRadius:14,backgroundColor:'#F2F2F7'},
+  shopInfo:{flex:1},
+  shopBrand:{fontSize:11,fontWeight:'800',color:'#86868B',textTransform:'uppercase',letterSpacing:1,marginBottom:2},
+  shopName:{fontSize:15,fontWeight:'600',color:'#1D1D1F',marginBottom:2},
+  shopColor:{fontSize:12,color:'#86868B',marginBottom:2},
+  shopPrice:{fontSize:16,fontWeight:'800',color:'#1D1D1F',marginBottom:4},
+  shopSizeTip:{fontSize:11,color:'#8E8E93',fontStyle:'italic',marginBottom:6},
+  shopLinks:{flexDirection:'row',marginTop:2},
+  shopLinkBtn:{flexDirection:'row',alignItems:'center',gap:4,backgroundColor:'#1D1D1F',paddingHorizontal:10,paddingVertical:6,borderRadius:12,marginRight:8},
+  shopLinkIcon:{fontSize:12},
+  shopLinkText:{fontSize:11,fontWeight:'600',color:'#fff'},
   outfitCard:{backgroundColor:'#fff',borderRadius:28,padding:20,borderWidth:1,borderColor:'rgba(0,0,0,0.05)',marginBottom:20},
   outfitHead:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:8},
   outfitTitle:{fontSize:24,fontWeight:'700',color:'#1D1D1F'},
