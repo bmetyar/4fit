@@ -850,24 +850,135 @@ PRODUCT_IMAGES = {
 }
 
 def search_product_image(query: str) -> str:
-    """Search for a real product image using DuckDuckGo"""
-    try:
-        results = list(DDGS().images(query, max_results=5))
-        if results:
-            for r in results:
-                url = r.get('image', '')
-                # Filter: must be a reasonable product image URL
-                if (url and 
-                    not url.endswith('.svg') and 
-                    'logo' not in url.lower() and
-                    len(url) < 500 and
-                    any(ext in url.lower() for ext in ['.jpg', '.jpeg', '.png', '.webp']) and
-                    not any(bad in url.lower() for bad in ['tumblr', 'babesource', 'reddit', 'facebook', 'twitter', 'tiktok'])):
+    """Find product image from curated bank based on keywords"""
+    q = query.lower()
+    
+    # Map keywords to curated high-quality images
+    IMG_MAP = {
+        # T-shirts
+        ("t-shirt", "tee", "tshirt"): {
+            "white": "https://images.unsplash.com/photo-1581655353564-df123a1eb820?w=400&h=400&fit=crop",
+            "black": "https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?w=400&h=400&fit=crop",
+            "_default": "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=400&h=400&fit=crop",
+        },
+        # Polo
+        ("polo",): {
+            "_default": "https://images.pexels.com/photos/6840337/pexels-photo-6840337.jpeg?auto=compress&cs=tinysrgb&w=400&h=400&fit=crop",
+        },
+        # Chemise / Shirt
+        ("chemise", "shirt", "button"): {
+            "white": "https://images.unsplash.com/photo-1580981440054-9dbd7d830a6b?w=400&h=400&fit=crop",
+            "_default": "https://images.pexels.com/photos/13094187/pexels-photo-13094187.jpeg?auto=compress&cs=tinysrgb&w=400&h=400&fit=crop",
+        },
+        # Pull / Sweater
+        ("pull", "sweater", "tricot", "knit"): {
+            "_default": "https://images.unsplash.com/photo-1576871337622-98d48d1cf531?w=400&h=400&fit=crop",
+        },
+        # Sweat / Sweatshirt
+        ("sweat", "crewneck"): {
+            "_default": "https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=400&h=400&fit=crop",
+        },
+        # Hoodie
+        ("hoodie", "capuche", "hooded"): {
+            "_default": "https://images.pexels.com/photos/29996244/pexels-photo-29996244.jpeg?auto=compress&cs=tinysrgb&w=400&h=400&fit=crop",
+        },
+        # Doudoune / Puffer
+        ("doudoune", "puffer", "down jacket", "parka"): {
+            "_default": "https://images.pexels.com/photos/16430970/pexels-photo-16430970.jpeg?auto=compress&cs=tinysrgb&w=400&h=400&fit=crop",
+        },
+        # Manteau / Coat / Trench
+        ("manteau", "coat", "trench"): {
+            "_default": "https://images.unsplash.com/photo-1544022613-e87ca75a784a?w=400&h=400&fit=crop",
+        },
+        # Veste en jean / Denim jacket
+        ("denim jacket", "veste jean", "jean jacket"): {
+            "_default": "https://images.unsplash.com/photo-1611312449408-fcece27cdbb7?w=400&h=400&fit=crop",
+        },
+        # Bomber / Jacket / Veste
+        ("bomber", "jacket", "veste", "blouson"): {
+            "_default": "https://images.unsplash.com/photo-1551028719-00167b16eac5?w=400&h=400&fit=crop",
+        },
+        # Blazer
+        ("blazer",): {
+            "_default": "https://images.unsplash.com/photo-1717730798531-6a62ed43b871?w=400&h=400&fit=crop",
+        },
+        # Jean
+        ("jean", "denim"): {
+            "black": "https://images.unsplash.com/photo-1718252540511-e958742e4165?w=400&h=400&fit=crop",
+            "_default": "https://images.unsplash.com/photo-1602293589930-45aad59ba3ab?w=400&h=400&fit=crop",
+        },
+        # Chino
+        ("chino",): {
+            "_default": "https://images.unsplash.com/photo-1473966968600-fa801b869a1a?w=400&h=400&fit=crop",
+        },
+        # Cargo
+        ("cargo",): {
+            "_default": "https://images.pexels.com/photos/11716436/pexels-photo-11716436.jpeg?auto=compress&cs=tinysrgb&w=400&h=400&fit=crop",
+        },
+        # Pantalon / Pants
+        ("pantalon", "pants", "trouser"): {
+            "_default": "https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?w=400&h=400&fit=crop",
+        },
+        # Jogging
+        ("jogging", "jogger", "sweatpant", "track"): {
+            "_default": "https://images.unsplash.com/photo-1552902875-9ac1f9fe0c08?w=400&h=400&fit=crop",
+        },
+        # Short
+        ("short", "bermuda"): {
+            "_default": "https://images.unsplash.com/photo-1621496503717-095a410e1566?w=400&h=400&fit=crop",
+        },
+        # Sneakers
+        ("sneaker", "basket", "air force", "air max", "ultraboost", "new balance"): {
+            "white": "https://images.unsplash.com/photo-1626379616459-b2ce1d9decbc?w=400&h=400&fit=crop",
+            "black": "https://images.unsplash.com/photo-1491553895911-0055eca6402d?w=400&h=400&fit=crop",
+            "_default": "https://images.pexels.com/photos/12611637/pexels-photo-12611637.jpeg?auto=compress&cs=tinysrgb&w=400&h=400&fit=crop",
+        },
+        # Boots
+        ("boot", "bottine", "timberland", "dr martens", "ranger"): {
+            "_default": "https://images.unsplash.com/photo-1608256246200-53e635b5b65f?w=400&h=400&fit=crop",
+        },
+        # Sandales
+        ("sandale", "tong", "claquette", "flip flop", "mule"): {
+            "_default": "https://images.unsplash.com/photo-1692536631218-ce4264088abe?w=400&h=400&fit=crop",
+        },
+        # Lunettes
+        ("lunette", "sunglasses", "ray-ban", "ray ban"): {
+            "_default": "https://images.unsplash.com/photo-1572635196237-14b3f281503f?w=400&h=400&fit=crop",
+        },
+        # Bonnet
+        ("bonnet", "beanie"): {
+            "_default": "https://images.unsplash.com/photo-1576871337632-b9aef4c17ab9?w=400&h=400&fit=crop",
+        },
+        # Écharpe
+        ("écharpe", "echarpe", "scarf", "foulard"): {
+            "_default": "https://images.pexels.com/photos/6630873/pexels-photo-6630873.jpeg?auto=compress&cs=tinysrgb&w=400&h=400&fit=crop",
+        },
+        # Sac
+        ("sac", "bag", "tote", "sacoche", "backpack"): {
+            "_default": "https://images.unsplash.com/photo-1605733513597-a8f8341084e6?w=400&h=400&fit=crop",
+        },
+        # Casquette / Cap
+        ("casquette", "cap", "snapback"): {
+            "_default": "https://images.unsplash.com/photo-1588850561407-ed78c282e89b?w=400&h=400&fit=crop",
+        },
+        # Montre
+        ("montre", "watch"): {
+            "_default": "https://images.unsplash.com/photo-1524805444758-089113d48a6d?w=400&h=400&fit=crop",
+        },
+        # Ceinture
+        ("ceinture", "belt"): {
+            "_default": "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=400&h=400&fit=crop",
+        },
+    }
+    
+    for keywords, color_map in IMG_MAP.items():
+        if any(kw in q for kw in keywords):
+            # Try color-specific
+            for color_key, url in color_map.items():
+                if color_key != "_default" and color_key in q:
                     return url
-            # Fallback to first result if all filtered
-            return results[0].get('image', DEFAULT_IMAGE)
-    except Exception as e:
-        logger.warning(f"Image search failed for '{query}': {e}")
+            return color_map["_default"]
+    
     return DEFAULT_IMAGE
 
 def search_images_batch(queries: list) -> list:
@@ -986,9 +1097,9 @@ RÉPONSE JSON UNIQUEMENT (pas de texte avant/après):
             item_color = item.get("color", "")
             item_cat = item.get("category", "")
             
-            # Find best matching product image via web search
+            # Find best matching product image from curated bank
             search_query = item.get("search_query", f"{item.get('brand', '')} {item.get('name', '')}")
-            image = search_product_image(f"{search_query} product photo")
+            image = search_product_image(f"{search_query} {item.get('color', '')} {item.get('category', '')}")
             
             # Build store links - official store FIRST, then marketplaces
             store_links = []
@@ -1038,6 +1149,49 @@ RÉPONSE JSON UNIQUEMENT (pas de texte avant/après):
     except Exception as e:
         logger.error(f"Shopping AI error: {e}")
         raise HTTPException(status_code=500, detail=f"Erreur IA: {str(e)}")
+
+class WishlistItem(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    name: str
+    brand: str
+    color: str
+    category: str
+    price: float
+    size_tip: str = ""
+    image: str
+    store_links: list = []
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+
+class WishlistItemCreate(BaseModel):
+    name: str
+    brand: str
+    color: str
+    category: str
+    price: float
+    size_tip: str = ""
+    image: str
+    store_links: list = []
+
+@api_router.get("/wishlist")
+async def get_wishlist():
+    """Get all wishlist items"""
+    items = await db.wishlist.find({}, {"_id": 0}).to_list(1000)
+    return items
+
+@api_router.post("/wishlist")
+async def add_to_wishlist(item: WishlistItemCreate):
+    """Add item to wishlist"""
+    wl_item = WishlistItem(**item.dict())
+    await db.wishlist.insert_one(wl_item.dict())
+    return wl_item.dict()
+
+@api_router.delete("/wishlist/{item_id}")
+async def remove_from_wishlist(item_id: str):
+    """Remove item from wishlist"""
+    result = await db.wishlist.delete_one({"id": item_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Item not found")
+    return {"message": "Removed from wishlist"}
 
 app.include_router(api_router)
 app.add_middleware(CORSMiddleware, allow_credentials=True, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])

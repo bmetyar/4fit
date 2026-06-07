@@ -212,6 +212,8 @@ export default function App() {
     style_preference:'casual', city:'Paris'
   });
   const [styleAdvice, setStyleAdvice] = useState<any>(null);
+  const [wishlist, setWishlist] = useState<ShopItem[]>([]);
+  const [wishlistIds, setWishlistIds] = useState<Set<string>>(new Set());
 
   const fetchData = useCallback(async () => {
     try {
@@ -222,6 +224,7 @@ export default function App() {
         setProfile(p);
         fetchWeather(p.city);
         fetchStyleAdvice();
+        fetchWishlist();
       }
     } catch(e) { console.error(e); }
   }, []);
@@ -232,6 +235,43 @@ export default function App() {
 
   const fetchStyleAdvice = async () => {
     try { const r = await fetch(`${API}/api/style-advice`); if(r.ok) setStyleAdvice(await r.json()); } catch(e) {}
+  };
+
+  const fetchWishlist = async () => {
+    try {
+      const r = await fetch(`${API}/api/wishlist`);
+      if (r.ok) {
+        const items = await r.json();
+        setWishlist(items);
+        setWishlistIds(new Set(items.map((i: any) => `${i.brand}-${i.name}`)));
+      }
+    } catch(e) {}
+  };
+
+  const toggleWishlist = async (item: ShopItem) => {
+    const key = `${item.brand}-${item.name}`;
+    if (wishlistIds.has(key)) {
+      // Remove
+      const wlItem = wishlist.find(w => `${w.brand}-${w.name}` === key);
+      if (wlItem && (wlItem as any).id) {
+        try { await fetch(`${API}/api/wishlist/${(wlItem as any).id}`, {method:'DELETE'}); } catch(e) {}
+      }
+      setWishlistIds(prev => { const n = new Set(prev); n.delete(key); return n; });
+      setWishlist(prev => prev.filter(w => `${w.brand}-${w.name}` !== key));
+    } else {
+      // Add
+      try {
+        const r = await fetch(`${API}/api/wishlist`, {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify(item)
+        });
+        if (r.ok) {
+          const saved = await r.json();
+          setWishlist(prev => [...prev, saved]);
+          setWishlistIds(prev => new Set(prev).add(key));
+        }
+      } catch(e) {}
+    }
   };
 
   useEffect(() => { fetchData(); }, [fetchData]);
@@ -460,8 +500,15 @@ export default function App() {
                           <View key={i} style={s.shopCard}>
                             <Image source={{uri: item.image}} style={s.shopImg} />
                             <View style={s.shopInfo}>
-                              <Text style={s.shopBrand}>{item.brand}</Text>
-                              <Text style={s.shopName}>{item.name}</Text>
+                              <View style={s.shopTopRow}>
+                                <View style={{flex:1}}>
+                                  <Text style={s.shopBrand}>{item.brand}</Text>
+                                  <Text style={s.shopName}>{item.name}</Text>
+                                </View>
+                                <TouchableOpacity testID={`wishlist-${i}`} style={s.wishBtn} onPress={()=>toggleWishlist(item)}>
+                                  <Ionicons name={wishlistIds.has(`${item.brand}-${item.name}`) ? 'heart' : 'heart-outline'} size={22} color={wishlistIds.has(`${item.brand}-${item.name}`) ? '#FF3B30' : '#C7C7CC'} />
+                                </TouchableOpacity>
+                              </View>
                               <Text style={s.shopColor}>{item.color} · {item.category}</Text>
                               <Text style={s.shopPrice}>{item.price}€</Text>
                               {item.size_tip ? <Text style={s.shopSizeTip}>{item.size_tip}</Text> : null}
@@ -495,6 +542,31 @@ export default function App() {
             {/* ============ WARDROBE TAB ============ */}
             {tab === 'wardrobe' && (
               <>
+                {/* Wishlist Section */}
+                {wishlist.length > 0 && (
+                  <View style={s.wSection}>
+                    <View style={s.wishHeader}>
+                      <Text style={s.wSectionTitle}>♥ Wishlist <Text style={s.wSectionCount}>{wishlist.length}</Text></Text>
+                    </View>
+                    {wishlist.map((item: any, i: number) => (
+                      <View key={item.id || i} style={s.wCard}>
+                        <Image source={{uri: item.image || ''}} style={s.wCardImg} />
+                        <View style={s.wCardInfo}>
+                          <Text style={s.wCardName}>{item.brand} - {item.name}</Text>
+                          <Text style={s.wCardCat}>{item.color} · {item.price}€</Text>
+                        </View>
+                        <TouchableOpacity style={s.wCardDel} onPress={async ()=>{
+                          if (item.id) { try { await fetch(`${API}/api/wishlist/${item.id}`, {method:'DELETE'}); } catch(e) {} }
+                          setWishlist(prev => prev.filter(w => (w as any).id !== item.id));
+                          setWishlistIds(prev => { const n = new Set(prev); n.delete(`${item.brand}-${item.name}`); return n; });
+                        }}>
+                          <Ionicons name="heart-dislike-outline" size={18} color="#FF3B30" />
+                        </TouchableOpacity>
+                      </View>
+                    ))}
+                  </View>
+                )}
+
                 <View style={s.wTabBar}>
                   <TouchableOpacity style={[s.wTabBtn, wardrobeTab==='category'&&s.wTabActive]} onPress={()=>setWardrobeTab('category')}><Text style={[s.wTabText, wardrobeTab==='category'&&s.wTabTextActive]}>Catégories</Text></TouchableOpacity>
                   <TouchableOpacity style={[s.wTabBtn, wardrobeTab==='brand'&&s.wTabActive]} onPress={()=>setWardrobeTab('brand')}><Text style={[s.wTabText, wardrobeTab==='brand'&&s.wTabTextActive]}>Marques</Text></TouchableOpacity>
@@ -769,6 +841,9 @@ const s = StyleSheet.create({
   shopColor:{fontSize:12,color:'#86868B',marginBottom:2},
   shopPrice:{fontSize:16,fontWeight:'800',color:'#1D1D1F',marginBottom:4},
   shopSizeTip:{fontSize:11,color:'#8E8E93',fontStyle:'italic',marginBottom:6},
+  shopTopRow:{flexDirection:'row',alignItems:'flex-start'},
+  wishBtn:{padding:6},
+  wishHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
   shopLinks:{flexDirection:'row',marginTop:2},
   shopLinkBtn:{flexDirection:'row',alignItems:'center',gap:4,backgroundColor:'#1D1D1F',paddingHorizontal:10,paddingVertical:6,borderRadius:12,marginRight:8},
   shopLinkBtnOfficial:{backgroundColor:'#2563EB'},
